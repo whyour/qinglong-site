@@ -119,6 +119,9 @@ POST /
   labels?: string[],      // 标签
   sub_id?: number,        // 子任务ID
   extra_schedules?: any[], // 额外的定时规则
+  skip_if_pending?: boolean, // 上一轮定时执行仍在排队或运行时跳过本次
+  max_queue_wait?: number, // 最长排队秒数，0 表示不限时
+  catchup_seconds?: number, // 重启补跑窗口，0 到 86400 秒，默认 0 关闭，每条规则最多补一次
   task_before?: string,   // 前置任务
   task_after?: string     // 后置任务
 }
@@ -212,6 +215,9 @@ PUT /
   labels?: string[],    // 标签
   sub_id?: number,      // 子任务ID
   extra_schedules?: any[], // 额外的定时规则
+  skip_if_pending?: boolean, // 上一轮定时执行仍在排队或运行时跳过本次
+  max_queue_wait?: number, // 最长排队秒数，0 表示不限时
+  catchup_seconds?: number, // 重启补跑窗口，0 到 86400 秒，默认 0 关闭，每条规则最多补一次
   task_before?: string, // 前置任务
   task_after?: string   // 后置任务
 }

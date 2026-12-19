@@ -119,6 +119,9 @@ POST /
   labels?: string[],      // Labels
   sub_id?: number,        // Sub-task ID
   extra_schedules?: any[], // Additional scheduling rules
+  skip_if_pending?: boolean, // Skip if the previous scheduled run is queued or running
+  max_queue_wait?: number, // Maximum queue wait in seconds, 0 for unlimited
+  catchup_seconds?: number, // Look back 0 to 86400 seconds after restart, default 0 disables catch-up, at most one missed trigger per rule
   task_before?: string,   // Pre-task
   task_after?: string     // Post-task
 }
@@ -212,6 +215,9 @@ PUT /
   labels?: string[],
   sub_id?: number,
   extra_schedules?: any[],
+  skip_if_pending?: boolean, // Skip if the previous scheduled run is queued or running
+  max_queue_wait?: number, // Maximum queue wait in seconds, 0 for unlimited
+  catchup_seconds?: number, // Look back 0 to 86400 seconds after restart, default 0 disables catch-up, at most one missed trigger per rule
   task_before?: string,
   task_after?: string
 }

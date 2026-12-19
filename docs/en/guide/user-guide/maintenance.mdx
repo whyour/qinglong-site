@@ -69,7 +69,7 @@ A system upgrade preserves user data and `.env`. If program replacement fails or
 
 ## Upgrade the image
 
-The default Alpine and Debian images in 2.24.0 use Node.js 24 and Python 3.11; Debian is based on Debian 12. See [Docker deployment](../getting-started/installation-guide/docker) for the configuration and architecture list. An in-panel upgrade does not replace the container operating system, Node.js or Python; moving from an older runtime requires pulling a new image and recreating the container.
+The default Alpine and Debian images in 2.25.0 use Node.js 24 and Python 3.11; Debian is based on Debian 12. See [Docker deployment](../getting-started/installation-guide/docker) for the configuration and architecture list. An in-panel upgrade does not replace the container operating system, Node.js or Python; moving from an older runtime requires pulling a new image and recreating the container.
 
 After upgrading, try representative JavaScript, Python and Shell tasks, and check subscriptions and notifications. User-installed dependencies may need changes for a new runtime. If native modules fail to load, Python extensions fail to import, or modules are missing, reinstall the affected dependencies through Dependency Management in the new container and inspect installation and task logs. Python 3.10 [reached end of life](https://devguide.python.org/versions/) on 2026-10-01; users of older compatibility images should test their scripts on Python 3.11.
 
@@ -128,3 +128,9 @@ Qinglong 2.23.0 fixes missing proactive renewal of system tokens and concurrent 
 The built-in `ql check` installs dependencies, repairs the environment and reloads services. Start diagnosis with logs and configuration. When repair is needed, Docker installations using the default Shell entrypoint can run `docker exec -it qinglong ql check` on the host; Linux installations run the command on the panel host. See [panel-internal tools](./local-cli) for the internal TypeScript entrypoint. Remove tokens, environment values and private repository credentials before sharing logs.
 
 See the [task API](../../api/crontab) for scheduling and timezone rules. In timezones with daylight saving, nonexistent spring-forward local times are skipped and the repeated autumn hour is not run a second time; `Asia/Shanghai` has no DST adjustment. There is no guarantee of persistent catch-up while the process is stopped. Invalid saved task or subscription rules are skipped with diagnostics, leaving their configuration available for correction.
+
+## Run a missed task after a restart
+
+Open the task’s **⋯** menu, choose **Edit** and select **Normal Timing**. Below **Maximum queue wait (seconds)**, set **How far back to check after restart (seconds)** and save. This setting applies to one task. The default of `0` disables catch-up. The maximum is `86400` seconds (one day).
+
+Each rule considers only the most recent missed trigger inside the window. For a task scheduled every five minutes with a `3600` second window, restarting at 10:07 after a day offline selects only the 10:05 trigger. The main rule and each additional rule are evaluated separately. Work queued before shutdown that had yet to start is recovered separately.
