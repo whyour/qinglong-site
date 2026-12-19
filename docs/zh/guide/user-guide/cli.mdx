@@ -4,12 +4,14 @@
 
 不同版本支持的命令和接口可能不同，请以已安装 CLI 的 `--help` 和目标面板版本为准。
 
+面板和远程 CLI 独立发布。青龙 v2.25.0 推荐搭配 CLI **0.1.5**，支持 `--allow-http`、`task preview`、`task daily-results` 和 `dependency refresh`。升级面板后，请单独更新本机 CLI。
+
 ## 安装与入口选择
 
 需要 Node.js **22.12 或更高版本**，推荐 Node.js 24。
 
 ```bash
-npm install -g @whyour/qinglong-cli@0.1.3
+npm install -g @whyour/qinglong-cli@0.1.5
 ql --help
 ql task --help
 ```
@@ -17,7 +19,7 @@ ql task --help
 面板自带的命令也叫 `ql`。在已安装面板的机器上，可以临时调用远程 CLI，避免占用内置命令名：
 
 ```bash
-npm exec --package=@whyour/qinglong-cli@0.1.3 -- ql --help
+npm exec --package=@whyour/qinglong-cli@0.1.5 -- ql --help
 ```
 
 | 入口 | 用途 | 示例 |
@@ -55,7 +57,7 @@ ql auth status --scope crons --json
 ql task list --json
 ```
 
-`login` 与 `auth login` 等价。地址填写面板根地址，可包含反向代理路径前缀，例如 `https://example.com/qinglong`，不要追加 `/open`。远程连接要求 HTTPS；回环地址允许 HTTP，例如 `http://127.0.0.1:5700`。CLI 不跟随重定向。
+可用 `login` 代替 `auth login`。填写面板根地址，可包含反向代理前缀，例如 `https://example.com/qinglong`，无需追加 `/open`。远程连接默认使用 HTTPS，回环地址可使用 HTTP。仅在可信网络中才考虑为指定的登录地址添加 `--allow-http`。该选项会让凭据以明文传输，仅对这次保存的地址生效。更换地址后需要重新确认。CLI 不跟随重定向。
 
 Client Secret 不支持命令行参数。CI 中预先通过凭据配置注入 `QL_CLIENT_ID`、`QL_CLIENT_SECRET`，再执行相同的登录命令。
 
@@ -94,7 +96,14 @@ ql task instances 12 --json
 ql task stop 12 --json
 ```
 
-脚本需要事先存在于面板中。`task run` 只是向面板提交运行请求，返回 `accepted: true` 不等于脚本执行成功。请结合任务状态、实例和日志检查结果；最新日志可能属于上一次运行，`logStatus: completed` 也不代表成功。
+脚本需要事先存在于面板中。`accepted: true` 只表示面板已接收请求。要等待本次运行结果，请使用 `ql task run 12 --wait --timeout 300 --json`。如果已提交任务，请使用响应中的 `triggerId` 继续等待或查看对应日志，避免重复提交。假设本次触发 ID 为 345，可执行以下命令。
+
+```bash
+ql task wait 12 --trigger-id 345 --timeout 300 --json
+ql task logs 12 --trigger-id 345 --tail 200 --json
+```
+
+旧版面板可能不返回触发 ID。此时请核对实例、任务状态和日志。最新日志可能属于上一次运行，`logStatus: completed` 也不能证明脚本成功。
 
 更新需要提交完整的必填字段（`command`、`schedule`），不会自动读取旧值后合并：
 
@@ -214,10 +223,10 @@ ql task create --help
 | `2` | 参数错误 |
 | `3` | 未登录、401/403 或需要双因素验证 |
 
-CLI 不自动重试 HTTP 请求。网络错误或超时后，远端操作可能已经执行，应先查询状态再决定是否重试。普通运行接口不返回独立运行 ID，也没有幂等键。
+CLI 不会自动重试 HTTP 请求。运行接口没有幂等键，网络错误或超时后任务可能已经启动。请先核对状态再决定是否重新提交。
 
 ## Agent Skill
 
 npm 包附带 `skills/qinglong-cli`，可复制到所用 Agent 的 skills 目录，提供认证、命令选择和结果检查说明。Skill 使用独立的远程 npm 入口，不保存凭据、不替代面板权限。本机执行和维护使用独立的 `qinglong-local` Skill。
 
-2.24.0 版本源码参考：[远程 CLI](https://github.com/whyour/qinglong/tree/v2.24.0/cli)、[远程 Skill](https://github.com/whyour/qinglong/tree/v2.24.0/cli/skills/qinglong-cli)。
+2.25.0 版本源码参考：[远程 CLI](https://github.com/whyour/qinglong/tree/v2.25.0/cli)、[远程 Skill](https://github.com/whyour/qinglong/tree/v2.25.0/cli/skills/qinglong-cli)。

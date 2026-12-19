@@ -69,7 +69,7 @@ API 的初始 `200` 只表示已启动后台准备；下载或校验结果通过
 
 ## 升级镜像
 
-2.24.0 的默认 Alpine 和 Debian 镜像均使用 Node.js 24 与 Python 3.11；Debian 基于 Debian 12。具体配置与架构清单见 [Docker 部署](../getting-started/installation-guide/docker)。面板内升级不会替换容器的系统、Node.js 或 Python；从旧运行时迁移需要拉取镜像并重新创建容器。
+2.25.0 的默认 Alpine 和 Debian 镜像均使用 Node.js 24 与 Python 3.11；Debian 基于 Debian 12。具体配置与架构清单见 [Docker 部署](../getting-started/installation-guide/docker)。面板内升级不会替换容器的系统、Node.js 或 Python；从旧运行时迁移需要拉取镜像并重新创建容器。
 
 升级后先试运行具有代表性的 JavaScript、Python 和 Shell 任务，检查订阅及通知。用户安装的依赖不保证跨运行时兼容；出现原生模块加载错误、Python 扩展导入失败或缺失模块时，在新容器的依赖管理中重新安装对应依赖，并查看安装及任务日志。Python 3.10 已于 2026-10-01 [结束维护](https://devguide.python.org/versions/)，使用旧兼容镜像的用户应验证脚本在 Python 3.11 上的运行情况。
 
@@ -128,3 +128,9 @@ docker exec -it qinglong ql reload data
 内置 `ql check` 会安装依赖、修复并重载服务；初步排查先查看日志和配置。确需修复时，默认 Shell 入口的 Docker 部署可在宿主机执行 `docker exec -it qinglong ql check`，Linux 部署在面板宿主机执行。内部 TypeScript 入口的使用方式见[面板内部工具](./local-cli)。日志分享前请移除 token、环境变量值和私有仓库凭据。
 
 定时规则和时区边界见[任务 API](../../api/crontab)。使用夏令时的时区会跳过春季不存在的当地时间，秋季重复小时不执行第二次；`Asia/Shanghai` 不受夏令时影响。停机期间不提供持久化补跑保证；无效的已保存任务或订阅规则会跳过并记录诊断，配置仍保留供修正。
+
+## 停机后如何补跑定时任务
+
+在「定时任务」中打开任务右侧的「⋯」，选择「编辑」，把「定时类型」设为「常规定时」。在「最长排队时间（秒）」下方设置「重启后往前查找的时长（秒）」，然后保存。每个任务单独设置，默认为 `0`，表示关闭。最大值为 `86400` 秒，即一天。
+
+每条定时规则只补跑窗口内最近一次错过的触发。假设服务停了一天，10:07 恢复，每 5 分钟运行的规则设置了 `3600` 秒窗口，补跑只考虑 10:05 这一条。主规则和附加规则分别计算。停机前已经入队、尚未启动的执行记录另行恢复。

@@ -33,7 +33,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: whyour/qinglong
-          ref: 70636900b29f1fcdabb736071e255dbb7e8bea0b
+          ref: df70f0409dc9928bfd1a7cac2f38282c667d4280
           path: upstream-qinglong
           persist-credentials: false
           sparse-checkout: cli/src/remote/api

@@ -4,12 +4,14 @@
 
 Available commands and endpoints depend on the installed CLI and panel versions. Check your client's `--help` and the target panel's supported endpoints.
 
+The panel and remote CLI ship separately. For Qinglong v2.25.0, install CLI **0.1.5** to use `--allow-http`, `task preview`, `task daily-results` and `dependency refresh`. Update your local CLI separately after upgrading the panel.
+
 ## Installation and entrypoints
 
 Requires **Node.js 22.12 or newer**; Node.js 24 is recommended.
 
 ```bash
-npm install -g @whyour/qinglong-cli@0.1.3
+npm install -g @whyour/qinglong-cli@0.1.5
 ql --help
 ql task --help
 ```
@@ -17,7 +19,7 @@ ql task --help
 The panel also provides a command named `ql`. On a panel host, invoke the remote package temporarily to avoid replacing the built-in command:
 
 ```bash
-npm exec --package=@whyour/qinglong-cli@0.1.3 -- ql --help
+npm exec --package=@whyour/qinglong-cli@0.1.5 -- ql --help
 ```
 
 | Entrypoint | Purpose | Example |
@@ -55,7 +57,7 @@ ql auth status --scope crons --json
 ql task list --json
 ```
 
-`login` is an alias of `auth login`. Use the panel root URL, optionally including a proxy prefix such as `https://example.com/qinglong`, without `/open`. Remote connections require HTTPS; loopback URLs such as `http://127.0.0.1:5700` may use HTTP. Redirects are not followed.
+Use `login` or `auth login` with the panel root URL. Include any proxy prefix, as in `https://example.com/qinglong`, and omit `/open`. Remote connections default to HTTPS. Loopback addresses also accept HTTP. Only use `--allow-http` on a trusted network because HTTP sends credentials in clear text. The exception applies only to the saved login URL. Confirm it again if the address changes. The CLI does not follow redirects.
 
 Client Secret is not accepted as a command-line argument. For CI, inject `QL_CLIENT_ID` and `QL_CLIENT_SECRET` through your credential configuration before running the same login command.
 
@@ -94,7 +96,14 @@ ql task instances 12 --json
 ql task stop 12 --json
 ```
 
-The script must already exist on the panel. `accepted: true` means the run request was accepted, not that execution succeeded. Check task state, instances and logs. The latest log may belong to a previous run, and `logStatus: completed` does not imply success.
+The script must already exist on the panel. `accepted: true` confirms receipt of the request. To wait for a new run, use `ql task run 12 --wait --timeout 300 --json`. For an existing run, use the returned `triggerId` to resume waiting or read its log without submitting the task again. This example assumes a trigger ID of 345.
+
+```bash
+ql task wait 12 --trigger-id 345 --timeout 300 --json
+ql task logs 12 --trigger-id 345 --tail 200 --json
+```
+
+Older panels may omit the trigger ID. Check the instance, task status and log. The latest log may belong to a previous run, and `logStatus: completed` alone does not confirm success.
 
 Updates require the complete required fields (`command` and `schedule`); there is no automatic read-and-merge:
 
@@ -214,10 +223,10 @@ Default output is indented JSON; `--json` emits single-line JSON. Results go to 
 | `2` | Invalid arguments |
 | `3` | Not authenticated, 401/403, or two-factor authentication required |
 
-The CLI never automatically retries HTTP requests. After a network error or timeout, check server state before retrying: the remote action may already have happened. The ordinary run endpoint returns neither a separate run ID nor an idempotency key.
+The CLI does not automatically retry HTTP requests. The run endpoint has no idempotency key. After a network error or timeout, check whether the task started before submitting it again.
 
 ## Agent Skill
 
 The npm package includes `skills/qinglong-cli`. Copy it into your agent's skills directory for authentication, command selection and result verification guidance. It uses the remote npm entrypoint, stores no credentials and grants no additional permissions. Local execution and maintenance use the separate `qinglong-local` Skill.
 
-2.24.0 sources: [CLI](https://github.com/whyour/qinglong/tree/v2.24.0/cli), [remote Skill](https://github.com/whyour/qinglong/tree/v2.24.0/cli/skills/qinglong-cli).
+2.25.0 sources: [CLI](https://github.com/whyour/qinglong/tree/v2.25.0/cli), [remote Skill](https://github.com/whyour/qinglong/tree/v2.25.0/cli/skills/qinglong-cli).
