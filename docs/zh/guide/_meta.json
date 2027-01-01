@@ -1,5 +1,6 @@
 [
   "introduction",
+  "migration-v3",
   {
     "type": "dir",
     "name": "getting-started",

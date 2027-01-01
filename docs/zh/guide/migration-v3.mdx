@@ -1,0 +1,33 @@
+# 迁移到青龙 3.0
+
+面板 `3.0.0-rc.0` 和远程 CLI `1.0.0-rc.0` 正在准备，均未发布。当前正式版仍为面板 2.25.0、远程 CLI 0.1.5。现有的 npm `rc` 标签指向旧版。请勿将开发镜像直接用于生产数据。
+
+## 服务和脚本
+
+3.0 由 Rust 提供 HTTP 服务、鉴权、任务调度和执行状态恢复。Node.js 继续运行 JavaScript 和 TypeScript 脚本，面板无需常驻 PM2。默认镜像使用 Python 3.12。依赖 Python 3.11 的任务应等对应兼容镜像通过验收后再切换。不要跨 Python 小版本复用已编译的扩展。
+
+## 迁移前
+
+1. 停止提交新任务，等待已受理的任务、订阅和依赖操作结束。关闭自动重启和外部调度源，停止旧服务。
+2. 记录原镜像摘要或 npm 安装目录、服务启动参数、用户、时区和挂载。完整备份数据、密钥和系统计划。在隔离副本上先演练恢复。
+3. 保持同一时间只有一个调度器使用数据目录。2.x 面板的在线更新和旧 Node 加载器无法完成跨代迁移。标记为 `3.0.0` 的开发版高于候选版，不要绕过降级保护。
+
+## Docker 与 Compose
+
+独立下载到主机的 Compose 文件仍在原目录使用，保留自定义参数。直接引用仓库模板的部署迁移至 `deploy/docker/docker-compose.yml` 后，可从仓库根目录执行以下只读检查。
+
+```bash
+docker compose --project-directory "$PWD/docker" -f deploy/docker/docker-compose.yml config
+```
+
+将项目目录换成原来的实际目录，沿用原项目名、环境文件和覆盖文件。核对 `/ql/data` 的宿主机绝对路径。若启动后意外进入初始化页面，先停服检查挂载，不要重新初始化。首次离线接管时使用 `QL_RUST_NODE_TAKEOVER=offline`，确认交接后移除。使用系统 crond 的部署还需保留原计划卷和外部条目。
+
+## Linux npm 与远程 CLI
+
+使用独立安装前缀和外部绝对路径 `QL_DATA_DIR`。保留旧前缀、原配置和回切凭据。只在原服务完全停止后用新安装的 `switch.py activate` 切换。远程 CLI 通过 OpenAPI 管理面板，与面板内置的 `ql` 同名，建议分别安装并检查命令路径。
+
+## 验证和回切
+
+检查健康状态、登录、环境变量、脚本输出、定时任务和订阅执行次数。遇到中断的任务先核对退出回执。回切前停服并用原 Rust 镜像离线排空积压，确认调度权已经交还，再用受保护的旧入口启动原镜像。命名卷脚本不接受宿主机目录路径。npm 安装使用新包的 `shell/start.sh drain`，成功后执行 `switch.py rollback`。若检查失败，保持停服并核对原因。
+
+切回旧软件不会撤销数据库迁移。跳过排空直接启动旧面板可能漏跑或重复执行任务。详见[调度交接手册](https://github.com/whyour/qinglong/blob/develop/server/docs/operations.md)和[npm 切换步骤](https://github.com/whyour/qinglong/blob/develop/README-NODE.md)。

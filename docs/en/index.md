@@ -16,6 +16,9 @@ hero:
       text: CLI Guide
       link: /guide/user-guide/cli
     - theme: alt
+      text: 3.0 migration
+      link: /guide/migration-v3
+    - theme: alt
       text: Live demo
       link: http://demo.qinglong.online:4433/
   image:

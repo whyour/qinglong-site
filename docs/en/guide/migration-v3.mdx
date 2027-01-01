@@ -1,0 +1,33 @@
+# Moving to Qinglong 3.0
+
+Panel `3.0.0-rc.0` and remote CLI `1.0.0-rc.0` are in preparation. Neither has been published. The stable releases are panel 2.25.0 and CLI 0.1.5. Existing npm `rc` tags refer to older builds. Use a disposable copy of your data to evaluate development images.
+
+## Services and scripts
+
+Rust runs the HTTP service, authentication, scheduler and recovery in 3.0. Node.js still runs JavaScript and TypeScript tasks. The panel no longer needs PM2. The default image uses Python 3.12. If a script requires 3.11, wait for a verified compatibility image. Reinstall compiled extensions when changing Python minor versions.
+
+## Before migrating
+
+1. Pause new submissions. Wait for accepted tasks, subscriptions and dependency operations to finish. Disable automatic restarts and external schedulers, then stop the old service.
+2. Record the image digest or npm prefix, startup options, user, time zone and mounts. Back up all data, keys and system schedules. Practice restoring a separate copy first.
+3. Keep one scheduler per data directory. The 2.x online updater and old Node loader cannot perform this migration. A development install marked `3.0.0` ranks above the RC. Keep downgrade protection enabled.
+
+## Docker and Compose
+
+Keep a standalone Compose file and overrides in their original directory. If your deployment uses a repository template, run this read-only check from the repository root after moving to `deploy/docker/docker-compose.yml`.
+
+```bash
+docker compose --project-directory "$PWD/docker" -f deploy/docker/docker-compose.yml config
+```
+
+Substitute your actual project directory. Keep the original project name, environment and override files. Confirm the absolute host path for `/ql/data`. If the setup screen appears unexpectedly, stop the service and check the mount before initializing anything. Use `QL_RUST_NODE_TAKEOVER=offline` for the first offline takeover and remove it once confirmed. Preserve the schedule volume and external entries when using system crond.
+
+## Native Linux and the remote CLI
+
+Install into a separate npm prefix with an absolute external `QL_DATA_DIR`. Retain the old prefix, configuration and rollback receipt. Stop the original service before running the new installation's `switch.py activate`. The OpenAPI client and the built-in command both use `ql`. Install them separately and check the executable path.
+
+## Verification and rollback
+
+Verify health, login, environment variables, script output and execution counts for tasks and subscriptions. Reconcile interrupted work against exit receipts. Stop the service and drain accepted work offline using the original Rust image. Confirm the scheduler has relinquished ownership before starting the previous image through the guarded entrypoint. The named-volume helper does not accept host directory paths. For npm, run the new package's `shell/start.sh drain` before `switch.py rollback`. If a check fails, leave the service stopped and investigate.
+
+Switching software does not reverse database migrations. Skipping the drain may lose or duplicate work. See the [scheduler handoff procedure](https://github.com/whyour/qinglong/blob/develop/server/docs/operations.md) and [npm switching instructions](https://github.com/whyour/qinglong/blob/develop/README-NODE.md).
